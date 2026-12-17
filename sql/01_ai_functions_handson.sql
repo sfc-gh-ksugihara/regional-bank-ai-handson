@@ -38,10 +38,10 @@ SELECT
   voc_raw,
   -- 元言語を自動判定（''）して日本語へ統一
   AI_TRANSLATE(voc_raw, '', 'ja') AS voc_ja,
-  -- 氏名・電話・メール・住所等の PII を自動マスク
+  -- 氏名・電話・メール・住所等の PII を自動マスク（VARCHAR へキャスト）
   AI_REDACT(
     AI_TRANSLATE(voc_raw, '', 'ja')
-  ) AS redacted_voc_ja
+  )::VARCHAR AS redacted_voc_ja
 FROM RAW.BANK_VOC_RAW;
 
 -- 翻訳・PII マスク前後の比較を確認
