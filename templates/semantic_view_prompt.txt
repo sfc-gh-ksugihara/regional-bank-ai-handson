@@ -1,0 +1,44 @@
+ロール BANK_HANDSON_ROLE、ウェアハウス BANK_HANDSON_WH を使用して、以下の仕様どおりに Semantic View（ファイル: bank_voc_analytics_sv.sv.yaml）を作成・検証してください。
+デプロイ先データベース・スキーマは BANK_AI_HANDSON.SEMANTIC_LAYER、Semantic View 名は BANK_VOC_ANALYTICS_SV とします（デプロイ実行は後で私が画面から行います）。
+
+■ ビュー全体の Comment (description)
+営業店・チャネル横断 お客様の声（VOC）× 預り資産の公式指標（Metrics）・シノニム（Synonyms）定義
+
+■ ベーステーブル / Logical Table
+- ベーステーブル: BANK_AI_HANDSON.ANALYTICS.BANK_VOC_X_ACCOUNTS（PRIMARY KEY: voc_id）
+- Logical Table 名: voc
+- Synonyms: VOC, お客様の声, アンケート, 顧客の声
+- Comment: お客様の声（日本語統一・PIIマスク・AIタグ付与済み）と支店・チャネル・預り資産・取引縮小の統合テーブル
+
+■ FACTS（以下の5件のみ）
+1. deposit_balance_jpy = deposit_balance_m_jpy / Comment: 預金残高(百万円)
+2. customer_aum_jpy = total_aum_m_jpy / Comment: 顧客の預り資産合計(百万円)
+3. complaint_flag = IFF(is_complaint, 1, 0) / Comment: 不満・リスク判定フラグ(1/0)
+4. at_risk_aum = IFF(is_complaint, ZEROIFNULL(total_aum_m_jpy), 0) / Comment: 不満表明顧客の預り資産(百万円)
+5. attrition_voc_flag = IFF(is_complaint AND is_attrition_after_voc, 1, 0) / Comment: VOC後取引縮小・解約フラグ(1/0)
+
+■ DIMENSIONS（以下の9件のみ。VOC_RAW / VOC_JA / REDACTED_VOC_JA など本文列は含めないこと）
+1. branch_name = branch_name / Synonyms: 支店, 営業店, 店舗, branch / Comment: 担当支店名（みなみ支店、中央本店、駅前支店、西支店、北支店、湾岸支店）
+2. branch_code = branch_code / Synonyms: 店番, 支店コード
+3. product_category = product_category / Synonyms: 商品, 商品カテゴリ, 取扱商品 / Comment: 投資信託、定期預金、住宅ローン、モバイルアプリ、相続・遺言信託、外貨預金・海外送金
+4. channel_type = channel_type / Synonyms: チャネル, 接点, 対面非対面 / Comment: 非対面アプリ・Web または 対面窓口・渉外
+5. customer_segment = customer_segment / Synonyms: 顧客層, セグメント, 属性 / Comment: 富裕層・資産形成層 または 一般個人・住宅ローン層
+6. issue_category = issue_category / Synonyms: 課題カテゴリ, 話題カテゴリ, 不満カテゴリ, 課題 / Comment: AI_CLASSIFY が付与した5カテゴリ（手続き・待ち時間 / アプリ・非対面UI / 商品・金利・手数料 / 接客・提案品質 / ATM・店舗設備）
+7. is_priority_customer = is_priority_customer / Synonyms: 重点取引先, VIP, 優良顧客, メイン化顧客 / Comment: 預り資産上位10%の重点取引先フラグ
+8. voc_date = voc_date / Synonyms: 日付, 受付日, VOC日
+9. voc_month = DATE_TRUNC('month', voc_date) / Synonyms: 月, 受付月
+
+■ METRICS（以下の6件）
+1. voc_count = COUNT(voc.voc_id) / Synonyms: VOC件数, お客様の声件数, 件数
+2. complaint_count = SUM(voc.complaint_flag) / Synonyms: 不満件数, クレーム件数
+3. complaint_rate_pct = ROUND(SUM(voc.complaint_flag) * 100.0 / COUNT(voc.voc_id), 1) / Synonyms: 不満率, クレーム率 / Comment: 不満件数 ÷ VOC件数 (%)
+4. at_risk_aum_m_jpy = ROUND(SUM(voc.at_risk_aum), 1) / Synonyms: 流出リスク預り資産, リスク預り資産, 潜在流出額 / Comment: 不満表明顧客の預り資産合計(百万円)
+5. attrition_after_voc = SUM(voc.attrition_voc_flag) / Synonyms: 取引縮小顧客数, 離反顧客数, 解約移行数 / Comment: VOC後60日以内に残高30%以上減または解約した顧客数
+6. total_aum_m_jpy = ROUND(SUM(voc.customer_aum_jpy), 1) / Synonyms: 預り資産合計, 預り資産残高
+
+■ Custom instructions（SQL generation instructions / AI_SQL_GENERATION）
+- ランキングや比較では、特に指定がない限り流出リスク預り資産（at_risk_aum_m_jpy）または不満率（complaint_rate_pct）の降順で並べること。
+- チャネル区分は '非対面アプリ・Web' または '対面窓口・渉外'、顧客セグメントは '富裕層・資産形成層' または '一般個人・住宅ローン層' を使用すること。
+- 個別のお客様の声本文（具体的な発言内容）は本 Semantic View に含まれないため、Cortex Search の利用を案内すること。
+
+バリデーションエラーが 0 件になるように確認してください。
