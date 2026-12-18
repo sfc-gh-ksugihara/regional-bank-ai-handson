@@ -7,7 +7,7 @@
 ■ ベーステーブル / Logical Table
 - ベーステーブル: BANK_AI_HANDSON.ANALYTICS.BANK_VOC_X_ACCOUNTS（PRIMARY KEY: voc_id）
 - Logical Table 名: voc
-- Synonyms: VOC, お客様の声, アンケート, 顧客の声
+- Synonyms: お客様の声, アンケート, 顧客の声, 自由意見
 - Comment: お客様の声（日本語統一・PIIマスク・AIタグ付与済み）と支店・チャネル・預り資産・取引縮小の統合テーブル
 
 ■ FACTS（以下の5件のみ）
@@ -34,7 +34,7 @@
 3. complaint_rate_pct = ROUND(SUM(voc.complaint_flag) * 100.0 / COUNT(voc.voc_id), 1) / Synonyms: 不満率, クレーム率 / Comment: 不満件数 ÷ VOC件数 (%)
 4. at_risk_aum_m_jpy = ROUND(SUM(voc.at_risk_aum), 1) / Synonyms: 流出リスク預り資産, リスク預り資産, 潜在流出額 / Comment: 不満表明顧客の預り資産合計(百万円)
 5. attrition_after_voc = SUM(voc.attrition_voc_flag) / Synonyms: 取引縮小顧客数, 離反顧客数, 解約移行数 / Comment: VOC後60日以内に残高30%以上減または解約した顧客数
-6. total_aum_m_jpy = ROUND(SUM(voc.customer_aum_jpy), 1) / Synonyms: 預り資産合計, 預り資産残高
+6. total_customer_aum_m_jpy = ROUND(SUM(voc.customer_aum_jpy), 1) / Synonyms: 預り資産合計, 預り資産残高
 
 ■ Custom instructions（SQL generation instructions / AI_SQL_GENERATION）
 - ランキングや比較では、特に指定がない限り流出リスク預り資産（at_risk_aum_m_jpy）または不満率（complaint_rate_pct）の降順で並べること。
